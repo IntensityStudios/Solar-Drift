@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#120820">
+  <title>SOLAR DRIFT</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@latest/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="Solar Drift 3D Game Canvas"></canvas>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud hidden" aria-live="polite">
+    <div class="hud-top">
+      <div class="hud-score-group">
+        <div class="stat-pill">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-pill stat-pill-sub">
+          <span class="stat-label">BEST</span>
+          <span id="hud-best" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center-group">
+        <div id="hud-combo" class="combo-badge hidden">x1</div>
+        <div id="hud-shield" class="shield-badge hidden">SHIELD ACTIVE</div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-hud-mute" class="icon-btn" type="button" aria-label="Toggle Sound" title="Toggle Sound (M)">
+          <span class="sound-icon">🔊</span>
+        </button>
+        <button id="btn-hud-pause" class="icon-btn" type="button" aria-label="Pause Game" title="Pause (Esc)">
+          <span>❚❚</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Surge Meter -->
+    <div class="surge-wrapper">
+      <div class="surge-header">
+        <span class="surge-label">SOLAR SURGE</span>
+        <span id="surge-status" class="surge-status">0%</span>
+      </div>
+      <div class="surge-track">
+        <div id="surge-fill" class="surge-fill"></div>
+      </div>
+    </div>
+
+    <!-- Floating Popups & Biome Banner -->
+    <div id="biome-banner" class="biome-banner hidden">GOLDEN DUSK</div>
+    <div id="popup-layer" class="popup-layer"></div>
+
+    <!-- Dynamic Control Hint -->
+    <div id="hud-hint" class="control-hint hud-hint"></div>
+  </div>
+
+  <!-- Mobile On-Screen Touch Controls -->
+  <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+    <div id="touch-steer-pad" class="touch-steer-pad">
+      <div id="touch-left" class="touch-btn touch-steer-btn" data-dir="-1">◀</div>
+      <div id="touch-right" class="touch-btn touch-steer-btn" data-dir="1">▶</div>
+    </div>
+    <button id="touch-boost" class="touch-btn touch-boost-btn" type="button">
+      <span class="boost-bolt">⚡</span>
+      <span class="boost-text">SURGE</span>
+    </button>
+  </div>
+
+  <!-- Title Screen -->
+  <section id="screen-title" class="overlay-screen" role="dialog" aria-label="Solar Drift Title Screen">
+    <div class="panel title-panel">
+      <div class="eyebrow">ENDLESS SUNSET SKYWAY</div>
+      <h1 class="game-title">SOLAR<span>DRIFT</span></h1>
+      <p class="tagline">Weave through monoliths. Chain shards. Ignite Solar Surge.</p>
+
+      <div class="best-banner">
+        <span class="best-banner-label">HIGH SCORE</span>
+        <span id="title-best" class="best-banner-value">0</span>
+      </div>
+
+      <div class="menu-buttons">
+        <button id="btn-play" class="btn btn-primary menu-focusable" type="button">LAUNCH</button>
+        <button id="btn-title-mute" class="btn btn-secondary menu-focusable" type="button">SOUND: ON</button>
+      </div>
+
+      <div id="title-hint" class="control-hint menu-hint"></div>
+
+      <div class="credit-bar">
+        <a
+          id="credit-link"
+          class="credit-link menu-focusable"
+          href="https://github.com/IntensityStudios"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Made by Intensity Studios</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pause Menu -->
+  <section id="screen-pause" class="overlay-screen hidden" role="dialog" aria-label="Game Paused">
+    <div class="panel">
+      <div class="eyebrow">FLIGHT SUSPENDED</div>
+      <h2 class="screen-heading">PAUSED</h2>
+
+      <div class="menu-buttons">
+        <button id="btn-resume" class="btn btn-primary menu-focusable" type="button">RESUME</button>
+        <button id="btn-pause-restart" class="btn btn-secondary menu-focusable" type="button">RESTART</button>
+        <button id="btn-pause-mute" class="btn btn-secondary menu-focusable" type="button">SOUND: ON</button>
+        <button id="btn-pause-title" class="btn btn-ghost menu-focusable" type="button">TITLE SCREEN</button>
+      </div>
+
+      <div id="pause-hint" class="control-hint menu-hint"></div>
+    </div>
+  </section>
+
+  <!-- Game Over Screen -->
+  <section id="screen-gameover" class="overlay-screen hidden" role="dialog" aria-label="Game Over">
+    <div class="panel">
+      <div id="new-best-pill" class="new-best-pill hidden">NEW HIGH SCORE!</div>
+      <h2 class="screen-heading">RUN ENDED</h2>
+
+      <div class="gameover-stats">
+        <div class="go-stat">
+          <span class="go-label">SCORE</span>
+          <span id="go-score" class="go-value">0</span>
+        </div>
+        <div class="go-stat">
+          <span class="go-label">HIGH SCORE</span>
+          <span id="go-best" class="go-value accent">0</span>
+        </div>
+        <div class="go-stat">
+          <span class="go-label">SHARDS</span>
+          <span id="go-shards" class="go-value">0</span>
+        </div>
+        <div class="go-stat">
+          <span class="go-label">MAX COMBO</span>
+          <span id="go-combo" class="go-value">x1</span>
+        </div>
+      </div>
+
+      <div class="menu-buttons">
+        <button id="btn-restart" class="btn btn-primary menu-focusable" type="button">FLY AGAIN</button>
+        <button id="btn-go-title" class="btn btn-secondary menu-focusable" type="button">TITLE SCREEN</button>
+      </div>
+
+      <div id="go-hint" class="control-hint menu-hint"></div>
+    </div>
+  </section>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
